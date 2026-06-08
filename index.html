@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Treinos" />
+  <meta name="theme-color" content="#060809" />
+  <title>Treinos</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjMDYwODA5Ii8+PHRleHQgeT0iLjllbSIgZm9udC1zaXplPSI4NSIgeD0iNSI+8J+PjTwvdGV4dD48L3N2Zz4=" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body, #root { height: 100%; width: 100%; background: #060809; overflow: hidden; }
+    #root { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+// ─── MUSCLE SVG ANIMATIONS ──────────────────────────────────────────────────
+const MuscleAnim = ({ type, color }) => {
+  const anims = {
+    push: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes pushArm { 0%,100%{transform:rotate(-20deg)} 50%{transform:rotate(10deg)} }
+          @keyframes pushChest { 0%,100%{rx:14} 50%{rx:18} }
+          .push-arm { transform-origin:20px 35px; animation: pushArm 1.8s ease-in-out infinite; }
+        `}</style>
+        <circle cx="40" cy="18" r="9" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        <rect x="30" y="28" width="20" height="24" rx="6" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        <ellipse cx="40" cy="36" rx="10" ry="8" fill={color+"55"}/>
+        <g className="push-arm">
+          <line x1="20" y1="35" x2="8" y2="50" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="8" cy="52" r="4" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <g style={{transformOrigin:"60px 35px", animation:"pushArm 1.8s ease-in-out infinite", transform:"scaleX(-1) translateX(-120px)"}}>
+          <line x1="20" y1="35" x2="8" y2="50" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="8" cy="52" r="4" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <text x="40" y="72" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">PUSH</text>
+      </svg>
+    ),
+    pull: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes pullArm { 0%,100%{transform:rotate(30deg)} 50%{transform:rotate(-10deg)} }
+          .pull-arm-l { transform-origin:22px 35px; animation: pullArm 1.8s ease-in-out infinite; }
+          .pull-arm-r { transform-origin:58px 35px; animation: pullArm 1.8s ease-in-out infinite reverse; }
+        `}</style>
+        <circle cx="40" cy="18" r="9" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        <rect x="30" y="28" width="20" height="24" rx="6" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        <path d="M32 32 Q40 40 48 32" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+        <g className="pull-arm-l">
+          <line x1="22" y1="35" x2="6" y2="26" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="5" cy="24" r="4" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <g className="pull-arm-r">
+          <line x1="58" y1="35" x2="74" y2="26" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="75" cy="24" r="4" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <text x="40" y="72" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">PULL</text>
+      </svg>
+    ),
+    legs: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes squat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(6px)} }
+          .leg-body { animation: squat 1.8s ease-in-out infinite; transform-origin: 40px 28px; }
+          @keyframes legBend { 0%,100%{d:path("M34 52 Q28 62 30 72")} 50%{d:path("M34 52 Q24 58 26 68")} }
+        `}</style>
+        <g className="leg-body">
+          <circle cx="40" cy="16" r="9" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+          <rect x="30" y="26" width="20" height="18" rx="6" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <line x1="34" y1="44" x2="30" y2="58" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <line x1="30" y1="58" x2="26" y2="72" stroke={color} strokeWidth="3.5" strokeLinecap="round"/>
+        <line x1="46" y1="44" x2="50" y2="58" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <line x1="50" y1="58" x2="54" y2="72" stroke={color} strokeWidth="3.5" strokeLinecap="round"/>
+        <text x="40" y="80" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">LEGS</text>
+      </svg>
+    ),
+    shoulders: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes shrug { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+          @keyframes armUp { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(-50deg)} }
+          .shldr-body { animation: shrug 1.8s ease-in-out infinite; }
+          .arm-l { transform-origin:18px 34px; animation: armUp 1.8s ease-in-out infinite; }
+          .arm-r { transform-origin:62px 34px; animation: armUp 1.8s ease-in-out infinite reverse; }
+        `}</style>
+        <g className="shldr-body">
+          <circle cx="40" cy="18" r="9" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+          <rect x="26" y="28" width="28" height="18" rx="7" fill={color+"55"} stroke={color} strokeWidth="1.5"/>
+          <circle cx="18" cy="32" r="7" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+          <circle cx="62" cy="32" r="7" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <g className="arm-l">
+          <line x1="18" y1="34" x2="10" y2="52" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="10" cy="54" r="3.5" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <g className="arm-r">
+          <line x1="62" y1="34" x2="70" y2="52" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="70" cy="54" r="3.5" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <text x="40" y="74" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">DELTOID</text>
+      </svg>
+    ),
+    glutes: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes hipThrust { 0%,100%{transform:translateY(2px) rotate(0deg)} 50%{transform:translateY(-4px) rotate(-3deg)} }
+          .glute-body { transform-origin:40px 40px; animation: hipThrust 1.6s ease-in-out infinite; }
+        `}</style>
+        <g className="glute-body">
+          <ellipse cx="30" cy="44" rx="14" ry="10" fill={color+"55"} stroke={color} strokeWidth="1.5"/>
+          <ellipse cx="50" cy="44" rx="14" ry="10" fill={color+"55"} stroke={color} strokeWidth="1.5"/>
+          <rect x="26" y="30" width="28" height="18" rx="8" fill={color+"33"} stroke={color} strokeWidth="1"/>
+        </g>
+        <line x1="28" y1="54" x2="22" y2="70" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <line x1="52" y1="54" x2="58" y2="70" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <text x="40" y="80" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">GLUTES</text>
+      </svg>
+    ),
+    cardio: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes run { 0%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} 100%{transform:rotate(-8deg)} }
+          @keyframes heartbeat { 0%,100%{transform:scale(1)} 30%{transform:scale(1.25)} }
+          .runner { transform-origin:40px 40px; animation: run 0.6s ease-in-out infinite; }
+          .heart { transform-origin:40px 30px; animation: heartbeat 0.8s ease-in-out infinite; }
+        `}</style>
+        <g className="runner">
+          <circle cx="40" cy="14" r="8" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+          <line x1="40" y1="22" x2="40" y2="42" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <line x1="40" y1="30" x2="28" y2="38" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+          <line x1="40" y1="30" x2="52" y2="22" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+          <line x1="40" y1="42" x2="28" y2="56" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+          <line x1="40" y1="42" x2="52" y2="54" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
+        </g>
+        <g className="heart">
+          <path d="M40 36 C40 36 30 28 30 22 C30 18 34 16 37 18 C38.5 19 40 21 40 21 C40 21 41.5 19 43 18 C46 16 50 18 50 22 C50 28 40 36 40 36Z" fill={color} opacity="0.8"/>
+        </g>
+        <text x="40" y="74" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">CARDIO</text>
+      </svg>
+    ),
+    arms: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes curl { 0%,100%{transform:rotate(0deg)} 50%{transform:rotate(-55deg)} }
+          .arm-curl { transform-origin:30px 36px; animation: curl 1.8s ease-in-out infinite; }
+        `}</style>
+        <circle cx="40" cy="16" r="9" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        <rect x="30" y="26" width="20" height="20" rx="5" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        <g className="arm-curl">
+          <ellipse cx="22" cy="36" rx="8" ry="6" fill={color+"55"} stroke={color} strokeWidth="1.5"/>
+          <line x1="30" y1="36" x2="14" y2="36" stroke={color} strokeWidth="3.5" strokeLinecap="round"/>
+          <line x1="14" y1="36" x2="14" y2="52" stroke={color} strokeWidth="3" strokeLinecap="round"/>
+          <circle cx="14" cy="54" r="3.5" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <text x="40" y="72" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">ARMS</text>
+      </svg>
+    ),
+    calves: (
+      <svg viewBox="0 0 80 80" width="100%" height="100%">
+        <style>{`
+          @keyframes calf { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+          .calf-body { animation: calf 1.4s ease-in-out infinite; transform-origin:40px 20px; }
+        `}</style>
+        <g className="calf-body">
+          <circle cx="40" cy="14" r="8" fill={color+"44"} stroke={color} strokeWidth="1.5"/>
+          <rect x="32" y="22" width="16" height="16" rx="5" fill={color+"33"} stroke={color} strokeWidth="1.5"/>
+        </g>
+        <line x1="36" y1="38" x2="32" y2="55" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <ellipse cx="30" cy="58" rx="9" ry="6" fill={color+"55"} stroke={color} strokeWidth="2"/>
+        <line x1="44" y1="38" x2="48" y2="55" stroke={color} strokeWidth="4" strokeLinecap="round"/>
+        <ellipse cx="50" cy="58" rx="9" ry="6" fill={color+"55"} stroke={color} strokeWidth="2"/>
+        <text x="40" y="74" textAnchor="middle" fill={color} fontSize="8" fontWeight="700" fontFamily="sans-serif">CALVES</text>
+      </svg>
+    ),
+  };
+  return anims[type] || anims.push;
+};
+
+// ─── WORKOUT DATA ────────────────────────────────────────────────────────────
+// Cardio por dia — fixo, sem seletor:
+// SEG → Esteira HIIT (velocidade variável faz sentido aqui)
+// TER → Elíptico resistência constante (recuperação ativa, baixo impacto)
+// QUA → Bike resistência constante (complementa o glúteo/perna do dia)
+// QUI → Esteira HIIT (dia pesado de costas — cardio intenso pós-treino)
+// SEX → Esteira ritmo moderado (fechamento da semana)
+const INITIAL_WORKOUTS = [
+  {
+    id: "seg", day: "SEG", fullDay: "Segunda", name: "Empurra + Posterior", color: "#00E5CC",
+    exercises: [
+      { id: "s1", name: "Supino com Halteres (inclinado 30°)", sets: 3, reps: "15-20", defaultWeight: 10, unit: "kg", muscleAnim: "push", ytQuery: "supino+halteres+inclinado+execução+correto", note: "10kg cada mão — desça devagar 3s, empurra rápido. Alta rep compensa o peso baixo." },
+      { id: "s2", name: "Desenvolvimento Arnold", sets: 3, reps: "15-20", defaultWeight: 10, unit: "kg", muscleAnim: "shoulders", ytQuery: "desenvolvimento+arnold+execução+correta", note: "Rotacione os punhos durante o movimento — maior amplitude = mais fibras recrutadas." },
+      { id: "s3", name: "Elevação Pélvica com Halter", sets: 4, reps: "20-25", defaultWeight: 10, unit: "kg", muscleAnim: "glutes", ytQuery: "elevação+pélvica+hip+thrust+halter+execução", note: "Halter no quadril. Aperte o glúteo no topo por 2s. Ombros apoiados no banco." },
+      { id: "s4", name: "Tríceps na Polia (corda)", sets: 3, reps: "15-20", defaultWeight: 15, unit: "kg", muscleAnim: "arms", ytQuery: "triceps+polia+corda+execução+correta", note: "Abra a corda no final. Cotovelos fixos ao lado do corpo durante todo o movimento." },
+      { id: "s5", name: "Esteira — HIIT (1min forte / 1min fraco)", sets: 1, reps: "8min", defaultWeight: 9, unit: "km/h", muscleAnim: "cardio", cardioType: "esteira", ytQuery: "treino+hiit+esteira+iniciante", note: "Forte = ~9km/h, Fraco = ~5km/h. 4 ciclos em 8min. Muito mais efetivo que ritmo fixo para recomposição." },
+    ],
+  },
+  {
+    id: "ter", day: "TER", fullDay: "Terça", name: "Puxa + Quadríceps", color: "#7C6FFF",
+    exercises: [
+      { id: "t1", name: "Puxada na Polia Alta (pegada neutra)", sets: 3, reps: "12-15", defaultWeight: 35, unit: "kg", muscleAnim: "pull", ytQuery: "puxada+polia+pegada+neutra+execução", note: "Puxe o cotovelo para baixo, não para trás. Pausa 1s embaixo." },
+      { id: "t2", name: "Remada Sentada com Apoio no Peito", sets: 3, reps: "12-15", defaultWeight: 30, unit: "kg", muscleAnim: "pull", ytQuery: "remada+sentada+apoio+peito+execução+correta", note: "Retrai a escápula no final. Não use o momentum do corpo." },
+      { id: "t3", name: "Agachamento Sumô com Halteres", sets: 4, reps: "15-20", defaultWeight: 10, unit: "kg", muscleAnim: "legs", ytQuery: "agachamento+sumô+halteres+execução+quadríceps", note: "Substitui cadeira extensora. Pés abertos, dedos para fora ~45°. Segure halter com as duas mãos no centro. Joelhos seguem a direção dos pés." },
+      { id: "t4", name: "Rosca Direta com Halteres", sets: 3, reps: "15-20", defaultWeight: 10, unit: "kg", muscleAnim: "arms", ytQuery: "rosca+direta+halteres+execução+bíceps", note: "Supine totalmente no topo. Desça controlado em 3s." },
+      { id: "t5", name: "Elíptico — Resistência Constante", sets: 1, reps: "8min", defaultWeight: 6, unit: "nível", muscleAnim: "cardio", cardioType: "eliptico", ytQuery: "eliptico+treino+queima+gordura+correto", note: "Nível 6 constante. Baixo impacto — recupera as articulações após a puxada intensa. Mantenha cadência alta (~140 passos/min)." },
+    ],
+  },
+  {
+    id: "qua", day: "QUA", fullDay: "Quarta", name: "Glúteo + Peito + Ombro", color: "#FF6B6B",
+    exercises: [
+      { id: "q1", name: "Abdução de Quadril no Cabo", sets: 4, reps: "20-25", defaultWeight: 9, unit: "kg", muscleAnim: "glutes", ytQuery: "abdução+quadril+cabo+glúteo+médio+execução", note: "Glúteo médio — essencial para estabilidade do joelho e quadril. Não incline o tronco." },
+      { id: "q2", name: "Crossover na Polia (alta para baixo)", sets: 3, reps: "15-20", defaultWeight: 7, unit: "kg", muscleAnim: "push", ytQuery: "crossover+polia+alta+peito+execução+correta", note: "Trabalha a porção esternal inferior do peitoral. Braços levemente fletidos durante todo o arco." },
+      { id: "q3", name: "Afundo Búlgaro com Halteres", sets: 3, reps: "10-12 cada perna", defaultWeight: 10, unit: "kg", muscleAnim: "legs", ytQuery: "afundo+búlgaro+halteres+execução+correta", note: "10kg cada mão. Pé traseiro elevado no banco. Desça até o joelho quase tocar o chão." },
+      { id: "q4", name: "Elevação Lateral com Halteres", sets: 4, reps: "20-25", defaultWeight: 8, unit: "kg", muscleAnim: "shoulders", ytQuery: "elevação+lateral+halteres+execução+deltóide", note: "Leve inclinação à frente. Cotovelo levemente dobrado. Não balance o tronco." },
+      { id: "q5", name: "Bike — Resistência Progressiva", sets: 1, reps: "8min", defaultWeight: 7, unit: "nível", muscleAnim: "cardio", cardioType: "bike", ytQuery: "bike+ergométrica+treino+resistência+correto", note: "2min nível 7 → 2min nível 9 → 2min nível 11 → 2min nível 7. Complementa o trabalho de glúteo e posterior do dia." },
+    ],
+  },
+  {
+    id: "qui", day: "QUI", fullDay: "Quinta", name: "Ombros + Braços + Costas", color: "#FFB347",
+    exercises: [
+      { id: "h1", name: "Face Pull na Polia", sets: 3, reps: "20-25", defaultWeight: 20, unit: "kg", muscleAnim: "shoulders", ytQuery: "face+pull+polia+execução+manguito+rotador", note: "Saúde do manguito rotador. Cotovelos acima dos ombros, puxe até a orelha. Não negligencie." },
+      { id: "h2", name: "Elevação Frontal no Cabo", sets: 3, reps: "15-20", defaultWeight: 9, unit: "kg", muscleAnim: "shoulders", ytQuery: "elevação+frontal+cabo+ombro+execução", note: "Cabo mantém tensão constante. Não ultrapasse a altura do ombro." },
+      { id: "h3", name: "Rosca Martelo com Halteres", sets: 3, reps: "15-20", defaultWeight: 10, unit: "kg", muscleAnim: "arms", ytQuery: "rosca+martelo+halteres+braquiorradial+execução", note: "Punho neutro durante todo o movimento. Trabalha braquiorradial — espessura do braço." },
+      { id: "h4", name: "Puxada com Braços Estendidos (cabo)", sets: 3, reps: "15-18", defaultWeight: 18, unit: "kg", muscleAnim: "pull", ytQuery: "puxada+braços+estendidos+cabo+grande+dorsal", note: "Grande dorsal isolado, sem bíceps. Braços quase retos. Puxe de cima até os quadris." },
+      { id: "h5", name: "Esteira — HIIT (45s forte / 75s fraco)", sets: 1, reps: "7min", defaultWeight: 10, unit: "km/h", muscleAnim: "cardio", cardioType: "esteira", ytQuery: "hiit+esteira+queima+gordura+intervalo", note: "Forte = ~10km/h, Fraco = ~5.5km/h. Maior intensidade da semana — aproveita o pico hormonal pós-treino de costas." },
+    ],
+  },
+  {
+    id: "sex", day: "SEX", fullDay: "Sexta", name: "Full Body Força", color: "#4CAF50",
+    exercises: [
+      { id: "f1", name: "Panturrilha em Pé com Halteres", sets: 4, reps: "20-30", defaultWeight: 10, unit: "kg", muscleAnim: "calves", ytQuery: "panturrilha+em+pé+halteres+execução+degrau", note: "10kg cada mão. Use degrau para amplitude total. Desça abaixo do nível do pé." },
+      { id: "f2", name: "Tríceps na Polia (barra reta)", sets: 3, reps: "15-20", defaultWeight: 23, unit: "kg", muscleAnim: "arms", ytQuery: "triceps+polia+barra+reta+execução+cabeça+longa", note: "Grip diferente da corda (segunda) — ativa mais a cabeça longa do tríceps." },
+      { id: "f3", name: "Crucifixo no Cabo Baixo", sets: 3, reps: "15-20", defaultWeight: 7, unit: "kg", muscleAnim: "push", ytQuery: "crucifixo+cabo+baixo+peito+execução+correta", note: "Única aparição da semana. Tensão constante no peitoral — não trave os cotovelos." },
+      { id: "f4", name: "Flexão de Braço Diamante", sets: 3, reps: "12-20", defaultWeight: 0, unit: "kg", muscleAnim: "arms", ytQuery: "flexão+diamante+tríceps+execução+correta", note: "Finalizador de peso corporal. Polegares e indicadores formam o diamante. Cotovelos colados." },
+      { id: "f5", name: "Esteira — Ritmo Moderado", sets: 1, reps: "7min", defaultWeight: 7, unit: "km/h", muscleAnim: "cardio", cardioType: "esteira", ytQuery: "corrida+leve+esteira+recuperação+ativa", note: "Fechamento da semana — vai no ritmo que o corpo pedir. Sem pressão." },
+    ],
+  },
+];
+
+// ─── STORAGE (localStorage — persiste no iPhone entre sessões) ───────────────
+const STORAGE_KEY = "victor-workouts-v3";
+const LOG_KEY = "victor-log-v3";
+
+async function loadWorkouts() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : INITIAL_WORKOUTS;
+  } catch { return INITIAL_WORKOUTS; }
+}
+async function saveWorkouts(w) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(w)); } catch {}
+}
+async function loadLog() {
+  try {
+    const raw = localStorage.getItem(LOG_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+async function saveLog(l) {
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(l)); } catch {}
+}
+
+// ─── CARDIO CONFIG ────────────────────────────────────────────────────────────
+const CARDIO_LABELS = {
+  esteira:  { col1: "Velocidade", col2: "Duração", unit: "km/h" },
+  eliptico: { col1: "Nível resist.", col2: "Duração", unit: "nível" },
+  bike:     { col1: "Nível resist.", col2: "Duração", unit: "nível" },
+};
+
+function getCardioLabels(exercise) {
+  return CARDIO_LABELS[exercise.cardioType] || CARDIO_LABELS.esteira;
+}
+
+// ─── SET ROW ──────────────────────────────────────────────────────────────────
+function SetRow({ setIdx, exercise, sessionData, onUpdate }) {
+  const isCardio = exercise.muscleAnim === "cardio";
+  const cardioLabels = isCardio ? getCardioLabels(exercise) : null;
+
+  const saved = sessionData?.[exercise.id]?.[setIdx] || {};
+  const [weight, setWeight] = useState(saved.weight !== undefined ? saved.weight : exercise.defaultWeight);
+  const [reps, setReps] = useState(saved.reps || "");
+  const [done, setDone] = useState(saved.done || false);
+
+  const commit = (nd) => onUpdate(exercise.id, setIdx, { weight: parseFloat(weight) || 0, reps, done: nd });
+
+  if (isCardio) {
+    // Layout cardio: ocupa linha inteira com dois campos lado a lado sem o "S1"
+    return (
+      <div style={{
+        display: "grid", gridTemplateColumns: "1fr 1fr 40px", gap: 6,
+        alignItems: "center", padding: "7px 0", borderBottom: "1px solid #12161B",
+        opacity: done ? 0.5 : 1, transition: "opacity 0.2s",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+          <input value={weight} onChange={e => setWeight(e.target.value)} onBlur={() => commit(done)}
+            type="number" placeholder={String(exercise.defaultWeight)}
+            style={{ width: "100%", background: "#0A0D10", border: "1px solid #1E2328", borderRadius: 7, padding: "6px 7px", color: "#E0EAF0", fontSize: 13, fontFamily: "inherit" }} />
+          <span style={{ color: "#3A4550", fontSize: 10, whiteSpace: "nowrap", flexShrink: 0 }}>{cardioLabels.unit}</span>
+        </div>
+        <input value={reps} onChange={e => setReps(e.target.value)} onBlur={() => commit(done)}
+          placeholder={exercise.reps}
+          style={{ width: "100%", background: "#0A0D10", border: "1px solid #1E2328", borderRadius: 7, padding: "6px 7px", color: "#E0EAF0", fontSize: 13, fontFamily: "inherit" }} />
+        <button onClick={() => { const nd = !done; setDone(nd); commit(nd); }}
+          style={{ width: 34, height: 34, borderRadius: 9, border: "none", cursor: "pointer", background: done ? "#00E5CC" : "#12161B", color: done ? "#080A0D" : "#3A4550", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>✓</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      display: "grid", gridTemplateColumns: "28px 1fr 1fr 40px", gap: 6,
+      alignItems: "center", padding: "7px 0", borderBottom: "1px solid #12161B",
+      opacity: done ? 0.5 : 1, transition: "opacity 0.2s",
+    }}>
+      <span style={{ color: "#3A4550", fontSize: 11, fontWeight: 700 }}>S{setIdx + 1}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
+        <input value={weight} onChange={e => setWeight(e.target.value)} onBlur={() => commit(done)}
+          type="number" placeholder={String(exercise.defaultWeight)}
+          style={{ width: "100%", background: "#0A0D10", border: "1px solid #1E2328", borderRadius: 7, padding: "6px 7px", color: "#E0EAF0", fontSize: 13, fontFamily: "inherit" }} />
+        <span style={{ color: "#3A4550", fontSize: 10, whiteSpace: "nowrap", flexShrink: 0 }}>{exercise.unit}</span>
+      </div>
+      <input value={reps} onChange={e => setReps(e.target.value)} onBlur={() => commit(done)}
+        placeholder={exercise.reps}
+        style={{ width: "100%", background: "#0A0D10", border: "1px solid #1E2328", borderRadius: 7, padding: "6px 7px", color: "#E0EAF0", fontSize: 13, fontFamily: "inherit" }} />
+      <button onClick={() => { const nd = !done; setDone(nd); commit(nd); }}
+        style={{ width: 34, height: 34, borderRadius: 9, border: "none", cursor: "pointer", background: done ? "#00E5CC" : "#12161B", color: done ? "#080A0D" : "#3A4550", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>✓</button>
+    </div>
+  );
+}
+
+// ─── EXERCISE CARD ────────────────────────────────────────────────────────────
+function ExerciseCard({ exercise, sessionData, onUpdate, onUpdateBase, accentColor }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const isCardio = exercise.muscleAnim === "cardio";
+  const cardioLabels = isCardio ? getCardioLabels(exercise) : null;
+
+  const sets = Array.from({ length: exercise.sets }, (_, i) => i);
+  const doneSets = sets.filter(i => sessionData?.[exercise.id]?.[i]?.done).length;
+  const allDone = doneSets === exercise.sets;
+
+  const ytUrl = `https://www.youtube.com/results?search_query=${exercise.ytQuery}`;
+
+  return (
+    <div style={{ background: "#0A0D10", border: `1px solid ${expanded ? accentColor + "44" : "#1A1E24"}`, borderRadius: 14, marginBottom: 10, overflow: "hidden", transition: "border-color 0.2s" }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", padding: "12px 14px", gap: 10 }}>
+        <div style={{ width: 52, height: 52, flexShrink: 0, background: "#12161B", borderRadius: 12, border: `1px solid ${accentColor}22`, overflow: "hidden", padding: 4 }}>
+          <MuscleAnim type={exercise.muscleAnim} color={accentColor} />
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0 }} onClick={() => setExpanded(!expanded)}>
+          <div style={{ color: "#E0EAF0", fontSize: 13, fontWeight: 700, lineHeight: 1.3, cursor: "pointer" }}>{exercise.name}</div>
+          <div style={{ color: "#3A4550", fontSize: 11, marginTop: 2 }}>
+            {isCardio
+              ? `${exercise.reps} · ${exercise.defaultWeight} ${exercise.unit}`
+              : `${exercise.sets}x ${exercise.reps} · base: ${exercise.defaultWeight}${exercise.unit}`}
+          </div>
+          {doneSets > 0 && (
+            <div style={{ height: 3, background: "#1A1E24", borderRadius: 3, marginTop: 6, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${(doneSets / exercise.sets) * 100}%`, background: accentColor, borderRadius: 3, transition: "width 0.3s" }} />
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          <a href={ytUrl} target="_blank" rel="noreferrer"
+            style={{ width: 30, height: 30, background: "#12161B", border: "1px solid #1E2328", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontSize: 14 }}
+            title="Ver execução no YouTube">▶</a>
+          <button onClick={() => setExpanded(!expanded)}
+            style={{ width: 30, height: 30, background: allDone ? accentColor : "#12161B", border: `1px solid ${allDone ? accentColor : "#1E2328"}`, borderRadius: 8, cursor: "pointer", color: allDone ? "#080A0D" : "#3A4550", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+            {allDone ? "✓" : <span style={{ transform: expanded ? "rotate(180deg)" : "none", display: "block", transition: "transform 0.2s" }}>▾</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* Expanded */}
+      {expanded && (
+        <div style={{ padding: "0 14px 14px", animation: "fadeIn 0.2s ease" }}>
+          {exercise.note && (
+            <div style={{ background: `${accentColor}11`, border: `1px solid ${accentColor}22`, borderRadius: 8, padding: "8px 10px", color: "#7A8A96", fontSize: 11, marginBottom: 10, fontStyle: "italic" }}>
+              💡 {exercise.note}
+            </div>
+          )}
+
+          {/* Column headers */}
+          {isCardio ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 40px", gap: 6, marginBottom: 4 }}>
+              <div style={{ color: "#3A4550", fontSize: 10, fontWeight: 700 }}>{cardioLabels.col1.toUpperCase()}</div>
+              <div style={{ color: "#3A4550", fontSize: 10, fontWeight: 700 }}>DURAÇÃO</div>
+              <div />
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "28px 1fr 1fr 40px", gap: 6, marginBottom: 4 }}>
+              <div />
+              <div style={{ color: "#3A4550", fontSize: 10, fontWeight: 700 }}>PESO / CARGA</div>
+              <div style={{ color: "#3A4550", fontSize: 10, fontWeight: 700 }}>REPETIÇÕES</div>
+              <div />
+            </div>
+          )}
+
+          {sets.map(i => (
+            <SetRow key={i} setIdx={i} exercise={exercise} sessionData={sessionData} onUpdate={onUpdate} />
+          ))}
+
+          {/* Atualizar base — lê direto os valores registrados nas séries */}
+          {(() => {
+            const sessionSets = sets.map(i => sessionData?.[exercise.id]?.[i]).filter(Boolean);
+            const hasSavedSets = sessionSets.length > 0;
+            if (!hasSavedSets) return null;
+
+            // Pega o maior peso registrado e a maior rep como sugestão de base
+            const maxWeight = Math.max(...sessionSets.map(s => parseFloat(s.weight) || 0));
+            const allReps = sessionSets.map(s => s.reps).filter(Boolean);
+            const repRange = allReps.length > 0
+              ? (new Set(allReps).size === 1 ? allReps[0] : `${Math.min(...allReps.map(r => parseInt(r) || 0))}-${Math.max(...allReps.map(r => parseInt(r) || 0))}`)
+              : exercise.reps;
+
+            return (
+              <button
+                onClick={() => {
+                  onUpdateBase(exercise.id, maxWeight, repRange);
+                }}
+                style={{ marginTop: 10, background: "none", border: `1px solid ${accentColor}33`, borderRadius: 8, padding: "6px 12px", color: accentColor, fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}
+              >
+                ↑ Salvar como base ({maxWeight}{exercise.unit} · {repRange} reps)
+              </button>
+            );
+          })()}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── WORKOUT SESSION VIEW ────────────────────────────────────────────────────
+function WorkoutView({ workout, log, onLogUpdate, onWorkoutsUpdate, workouts }) {
+  const today = new Date().toISOString().split("T")[0];
+  const sessionKey = `${workout.id}-${today}`;
+  const sessionData = log[sessionKey] || {};
+
+  const totalSets = workout.exercises.reduce((a, e) => a + e.sets, 0);
+  const doneSets = workout.exercises.reduce((a, e) =>
+    a + Object.values(sessionData[e.id] || {}).filter(s => s.done).length, 0);
+  const pct = Math.round((doneSets / totalSets) * 100);
+
+  const handleUpdate = async (exerciseId, setIdx, data) => {
+    const newLog = { ...log, [sessionKey]: { ...log[sessionKey], [exerciseId]: { ...(log[sessionKey]?.[exerciseId] || {}), [setIdx]: data } } };
+    onLogUpdate(newLog);
+    await saveLog(newLog);
+  };
+
+  const handleUpdateBase = async (exerciseId, newWeight, newReps) => {
+    const newWorkouts = workouts.map(w => w.id !== workout.id ? w : {
+      ...w, exercises: w.exercises.map(e => {
+        if (e.id !== exerciseId) return e;
+        const updates = { ...e, defaultWeight: newWeight };
+        if (newReps !== undefined) updates.reps = newReps;
+        return updates;
+      })
+    });
+    onWorkoutsUpdate(newWorkouts);
+    await saveWorkouts(newWorkouts);
+  };
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ padding: "10px 16px 8px", flexShrink: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+          <span style={{ color: "#6B7785", fontSize: 11 }}>{doneSets}/{totalSets} séries concluídas</span>
+          <span style={{ color: workout.color, fontSize: 11, fontWeight: 700 }}>{pct}%</span>
+        </div>
+        <div style={{ height: 3, background: "#1A1E24", borderRadius: 3 }}>
+          <div style={{ height: "100%", width: `${pct}%`, background: workout.color, borderRadius: 3, transition: "width 0.4s ease" }} />
+        </div>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: "8px 14px 20px" }}>
+        {workout.exercises.map(ex => (
+          <ExerciseCard key={ex.id} exercise={ex} sessionData={sessionData}
+            onUpdate={handleUpdate} onUpdateBase={handleUpdateBase} accentColor={workout.color}
+            workouts={workouts} />
+        ))}
+        {pct === 100 && (
+          <div style={{ textAlign: "center", padding: "24px 0", animation: "fadeIn 0.5s ease" }}>
+            <div style={{ fontSize: 36 }}>🔥</div>
+            <div style={{ color: workout.color, fontWeight: 700, fontSize: 16, marginTop: 8 }}>Treino concluído!</div>
+            <div style={{ color: "#4A5568", fontSize: 13, marginTop: 4 }}>Sessão salva automaticamente.</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── HISTORY VIEW ─────────────────────────────────────────────────────────────
+function HistoryModal({ log, workouts, onClose }) {
+  const entries = Object.entries(log)
+    .filter(([, data]) => Object.keys(data).length > 0)
+    .sort(([a], [b]) => b.localeCompare(a)).slice(0, 30);
+
+  return (
+    <div style={{ position: "absolute", inset: 0, background: "#060809", zIndex: 50, display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid #1A1E24", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+        <span style={{ color: "#E0EAF0", fontWeight: 700, fontSize: 16 }}>📋 Histórico</span>
+        <button onClick={onClose} style={{ background: "none", border: "none", color: "#6B7785", fontSize: 20, cursor: "pointer" }}>✕</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: 14 }}>
+        {entries.length === 0 && <div style={{ color: "#3A4550", textAlign: "center", marginTop: 60, fontSize: 14 }}>Nenhuma sessão ainda. Inicia um treino!</div>}
+        {entries.map(([key, data]) => {
+          const wid = key.split("-")[0];
+          const date = key.substring(wid.length + 1);
+          const workout = workouts.find(w => w.id === wid);
+          const totalSets = Object.values(data).reduce((a, e) => a + Object.keys(e).length, 0);
+          const doneSets = Object.values(data).reduce((a, e) => a + Object.values(e).filter(s => s.done).length, 0);
+          const [y, m, d] = date.split("-");
+          const dateStr = `${d}/${m}/${y}`;
+          return (
+            <div key={key} style={{ background: "#0A0D10", border: "1px solid #1A1E24", borderLeft: `3px solid ${workout?.color || "#333"}`, borderRadius: 12, padding: "12px 14px", marginBottom: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ color: "#E0EAF0", fontSize: 14, fontWeight: 600 }}>{workout?.name || wid}</div>
+                  <div style={{ color: "#3A4550", fontSize: 11, marginTop: 2 }}>{dateStr}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ color: workout?.color || "#aaa", fontSize: 13, fontWeight: 700 }}>{doneSets}/{totalSets}</div>
+                  <div style={{ color: "#3A4550", fontSize: 10 }}>séries</div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── AI MODAL ────────────────────────────────────────────────────────────────
+function AIModal({ workouts, onClose, onApply }) {
+  const [prompt, setPrompt] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [selectedDay, setSelectedDay] = useState("seg");
+
+  const generate = async () => {
+    setLoading(true); setError(""); setResult(null);
+    const cur = workouts.find(w => w.id === selectedDay);
+    const others = workouts.filter(w => w.id !== selectedDay).map(w => `${w.fullDay}: ${w.exercises.map(e => e.name).join(", ")}`).join("\n");
+    const sysPrompt = `Você é um gerador de treinos. Retorne APENAS JSON válido, sem texto extra, sem markdown, sem blocos de código.
+
+Restrições absolutas do usuário:
+- Halteres: máximo 10kg
+- SEM barras livres (sem barra olímpica, sem Smith machine com barra)
+- Equipamentos: Halteres até 10kg, Máquinas de polia (qualquer carga), Esteira, Banco/rack
+- Formato: 4 exercícios de musculação + 1 esteira ao final
+- Full body por dia
+- Nível: Avançado (alta repetição compensa peso baixo dos halteres)
+
+Treino atual ${cur?.fullDay} (que será substituído): ${cur?.exercises.map(e => e.name).join(", ")}
+Outros dias (não repita esses exercícios): ${others}
+Pedido extra: ${prompt || "Gere variação nova mantendo premissas"}
+
+Retorne SOMENTE este JSON:
+{"name":"nome do treino","exercises":[{"id":"ai1","name":"nome em português","sets":3,"reps":"15-20","defaultWeight":10,"unit":"kg","muscleAnim":"push","ytQuery":"busca+youtube+execução","note":"dica técnica"}]}
+
+muscleAnim deve ser um de: push, pull, legs, shoulders, glutes, cardio, arms, calves
+O array deve ter 5 itens. O último: name "Esteira", muscleAnim "cardio", unit "km/h", reps "7min".`;
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1000, messages: [{ role: "user", content: sysPrompt }] }),
+      });
+      const data = await res.json();
+      const text = data.content?.find(b => b.type === "text")?.text || "";
+      const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+      setResult({ ...parsed, dayId: selectedDay });
+    } catch { setError("Erro ao gerar. Tente novamente."); }
+    finally { setLoading(false); }
+  };
+
+  const DAYS = [
+    { id: "seg", label: "SEG" }, { id: "ter", label: "TER" }, { id: "qua", label: "QUA" },
+    { id: "qui", label: "QUI" }, { id: "sex", label: "SEX" },
+  ];
+
+  return (
+    <div style={{ position: "absolute", inset: 0, background: "#060809", zIndex: 50, display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "14px 16px", borderBottom: "1px solid #1A1E24", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+        <span style={{ color: "#E0EAF0", fontWeight: 700, fontSize: 16 }}>⚡ Gerar treino com IA</span>
+        <button onClick={onClose} style={{ background: "none", border: "none", color: "#6B7785", fontSize: 20, cursor: "pointer" }}>✕</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ color: "#4A5568", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, marginBottom: 8 }}>QUAL DIA ATUALIZAR?</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {DAYS.map(d => {
+              const w = workouts.find(w => w.id === d.id);
+              return (
+                <button key={d.id} onClick={() => setSelectedDay(d.id)} style={{
+                  flex: 1, background: selectedDay === d.id ? w.color : "#0A0D10",
+                  border: `1px solid ${selectedDay === d.id ? w.color : "#1E2328"}`,
+                  borderRadius: 10, padding: "8px 4px", cursor: "pointer",
+                  color: selectedDay === d.id ? "#080A0D" : "#4A5568",
+                  fontWeight: 700, fontSize: 12, fontFamily: "inherit", transition: "all 0.2s",
+                }}>{d.label}</button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ color: "#4A5568", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, marginBottom: 8 }}>INSTRUÇÃO (OPCIONAL)</div>
+          <textarea value={prompt} onChange={e => setPrompt(e.target.value)}
+            placeholder="Ex: quero mais foco em posterior de coxa, ou: remova o afundo búlgaro..."
+            rows={3} style={{ width: "100%", background: "#0A0D10", border: "1px solid #1E2328", borderRadius: 10, padding: "10px 12px", color: "#E0EAF0", fontSize: 13, fontFamily: "inherit", resize: "none", boxSizing: "border-box" }} />
+        </div>
+
+        {!result && !loading && (
+          <button onClick={generate} style={{ width: "100%", background: "linear-gradient(135deg, #00E5CC, #7C6FFF)", border: "none", borderRadius: 12, padding: "13px", color: "#080A0D", fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>
+            Gerar treino novo
+          </button>
+        )}
+        {loading && <div style={{ textAlign: "center", padding: 32, color: "#00E5CC", fontSize: 14 }}>⚡ Gerando...</div>}
+        {error && <div style={{ color: "#FF6B6B", textAlign: "center", padding: 12, fontSize: 13 }}>{error}</div>}
+
+        {result && (
+          <div>
+            <div style={{ background: "#0A0D10", border: "1px solid #00E5CC33", borderRadius: 12, padding: 14, marginBottom: 12 }}>
+              <div style={{ color: "#00E5CC", fontWeight: 700, fontSize: 14, marginBottom: 10 }}>✨ {result.name}</div>
+              {result.exercises?.map((ex, i) => (
+                <div key={i} style={{ padding: "7px 0", borderBottom: i < result.exercises.length - 1 ? "1px solid #12161B" : "none" }}>
+                  <div style={{ color: "#E0EAF0", fontSize: 13, fontWeight: 600 }}>{ex.name}</div>
+                  <div style={{ color: "#4A5568", fontSize: 11 }}>{ex.sets}x {ex.reps} · {ex.defaultWeight}{ex.unit}</div>
+                  {ex.note && <div style={{ color: "#3A4550", fontSize: 10, fontStyle: "italic", marginTop: 2 }}>💡 {ex.note}</div>}
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button onClick={() => { setResult(null); }} style={{ flex: 1, background: "#12161B", border: "none", borderRadius: 10, padding: "11px", color: "#4A5568", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", fontSize: 13 }}>Gerar outro</button>
+              <button onClick={() => onApply(result)} style={{ flex: 2, background: "linear-gradient(135deg, #00E5CC, #7C6FFF)", border: "none", borderRadius: 10, padding: "11px", color: "#080A0D", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: 13 }}>✓ Aplicar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN ─────────────────────────────────────────────────────────────────────
+export default function App() {
+  const [workouts, setWorkouts] = useState(null);
+  const [log, setLog] = useState({});
+  const [activeId, setActiveId] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showAI, setShowAI] = useState(false);
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const [w, l] = await Promise.all([loadWorkouts(), loadLog()]);
+      setWorkouts(w); setLog(l);
+    })();
+  }, []);
+
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2000); };
+
+  const applyAI = async (result) => {
+    const nw = workouts.map(w => w.id !== result.dayId ? w : {
+      ...w, name: result.name,
+      exercises: result.exercises.map((ex, i) => ({ ...ex, id: `${result.dayId}_ai_${Date.now()}_${i}` })),
+    });
+    setWorkouts(nw); await saveWorkouts(nw);
+    setShowAI(false); showToast("Treino atualizado ✓");
+  };
+
+  const todayId = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"][new Date().getDay()];
+
+  if (!workouts) return (
+    <div style={{ background: "#060809", height: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ color: "#00E5CC", fontSize: 28, animation: "pulse 1s infinite" }}>⚡</div>
+    </div>
+  );
+
+  const activeW = activeId ? workouts.find(w => w.id === activeId) : null;
+
+  return (
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Bebas+Neue&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0}body{background:#060809}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+        @keyframes fadeSlideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+        input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+        input,textarea{outline:none}
+        ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#1E2328;border-radius:3px}
+      `}</style>
+
+      <div style={{ width: "100%", maxWidth: 430, margin: "0 auto", height: "100vh", background: "#060809", display: "flex", flexDirection: "column", fontFamily: "'DM Sans',sans-serif", position: "relative", overflow: "hidden" }}>
+
+        {/* HEADER */}
+        <div style={{ padding: "13px 14px", borderBottom: "1px solid #12161B", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, background: "#060809", zIndex: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {activeId && <button onClick={() => setActiveId(null)} style={{ background: "none", border: "none", color: "#4A5568", cursor: "pointer", fontSize: 20, padding: "0 4px 0 0" }}>←</button>}
+            <div>
+              <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 20, letterSpacing: 4, color: "#E0EAF0", lineHeight: 1 }}>TREINOS</div>
+              {activeW && <div style={{ color: activeW.color, fontSize: 10, fontWeight: 700, letterSpacing: 0.5 }}>{activeW.fullDay.toUpperCase()} · {activeW.name.toUpperCase()}</div>}
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={() => setShowHistory(true)} title="Histórico"
+              style={{ width: 34, height: 34, background: "#0A0D10", border: "1px solid #1A1E24", borderRadius: 9, cursor: "pointer", color: "#4A5568", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center" }}>📋</button>
+            <button onClick={() => setShowAI(true)} title="Gerar treino com IA"
+              style={{ width: 34, height: 34, background: "#00E5CC1A", border: "1px solid #00E5CC44", borderRadius: 9, cursor: "pointer", color: "#00E5CC", fontSize: 15, display: "flex", alignItems: "center", justifyContent: "center" }}>⚡</button>
+          </div>
+        </div>
+
+        {/* WORKOUT LIST */}
+        {!activeId && (
+          <div style={{ flex: 1, overflowY: "auto", padding: "12px 12px" }}>
+            {/* Usage hint */}
+            <div style={{ background: "#0A0D10", border: "1px solid #1A1E24", borderRadius: 12, padding: "10px 12px", marginBottom: 12, fontSize: 11, color: "#4A5568", lineHeight: 1.6 }}>
+              <b style={{ color: "#6B7785" }}>Como usar:</b> Toque no treino → expanda cada exercício → ▶ ver execução no YouTube → registre carga + reps → ✓ marque a série. Após registrar as séries, aparece o botão <i>"↑ Salvar como base"</i> com os valores que você fez — toque para atualizar o padrão do exercício.
+            </div>
+
+            {workouts.map((w, i) => {
+              const today = new Date().toISOString().split("T")[0];
+              const sk = `${w.id}-${today}`;
+              const sd = log[sk] || {};
+              const total = w.exercises.reduce((a, e) => a + e.sets, 0);
+              const done = w.exercises.reduce((a, e) => a + Object.values(sd[e.id] || {}).filter(s => s.done).length, 0);
+              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+              const isToday = w.id === todayId;
+
+              return (
+                <button key={w.id} onClick={() => setActiveId(w.id)}
+                  style={{ width: "100%", background: isToday ? `${w.color}08` : "#0A0D10", border: `1px solid ${isToday ? w.color + "44" : "#1A1E24"}`, borderRadius: 14, padding: "14px 14px", marginBottom: 8, cursor: "pointer", textAlign: "left", fontFamily: "inherit", animation: `fadeSlideIn 0.3s ease ${i * 0.05}s both`, display: "block" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    {/* Day badge */}
+                    <div style={{ width: 46, height: 46, borderRadius: 12, background: `${w.color}18`, border: `1px solid ${w.color}33`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <div style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: 18, color: w.color, letterSpacing: 1 }}>{w.day}</div>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+                        <span style={{ color: "#E0EAF0", fontSize: 14, fontWeight: 700 }}>{w.name}</span>
+                        {isToday && <span style={{ background: w.color, color: "#080A0D", fontSize: 9, fontWeight: 700, borderRadius: 5, padding: "2px 5px" }}>HOJE</span>}
+                      </div>
+                      <div style={{ color: "#3A4550", fontSize: 11 }}>
+                        {w.exercises.slice(0, 3).map(e => e.name.split(" ").slice(0, 2).join(" ")).join(" · ")}
+                      </div>
+                      {pct > 0 && (
+                        <div style={{ marginTop: 6 }}>
+                          <div style={{ height: 3, background: "#1A1E24", borderRadius: 3, overflow: "hidden" }}>
+                            <div style={{ height: "100%", width: `${pct}%`, background: w.color, borderRadius: 3 }} />
+                          </div>
+                          <div style={{ color: w.color, fontSize: 10, marginTop: 2 }}>{pct}% concluído hoje</div>
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ color: "#1E2328", fontSize: 18 }}>›</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ACTIVE WORKOUT */}
+        {activeId && activeW && (
+          <WorkoutView workout={activeW} log={log} onLogUpdate={setLog}
+            workouts={workouts} onWorkoutsUpdate={setWorkouts} />
+        )}
+
+        {/* MODALS */}
+        {showHistory && <HistoryModal log={log} workouts={workouts} onClose={() => setShowHistory(false)} />}
+        {showAI && <AIModal workouts={workouts} onClose={() => setShowAI(false)} onApply={applyAI} />}
+
+        {/* TOAST */}
+        {toast && (
+          <div style={{ position: "absolute", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "#00E5CC", color: "#080A0D", padding: "10px 20px", borderRadius: 20, fontWeight: 700, fontSize: 13, animation: "fadeSlideIn 0.2s ease", whiteSpace: "nowrap" }}>
+            {toast}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
