@@ -99,6 +99,119 @@ async function saveWk(w){try{localStorage.setItem(WK,JSON.stringify(w))}catch{}}
 async function loadLog(){try{const r=localStorage.getItem(LK);return r?JSON.parse(r):{}}catch{return {}}}
 async function saveLog(l){try{localStorage.setItem(LK,JSON.stringify(l))}catch{}}
 
+// ── EXPORT PARA CLAUDE ────────────────────────────────────────────────────────
+function gerarResumoParaClaude(workouts, log) {
+  const linhas = [];
+  linhas.push('=== HISTÓRICO DE TREINOS — EXPORTADO DO APP ===');
+  linhas.push(`Gerado em: ${new Date().toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'})}`);
+  linhas.push('');
+
+  // Agrupa todas as sessões por exercício (across all dates)
+  const porExercicio = {};
+
+  Object.entries(log).forEach(([sessionKey, sessionData]) => {
+    const parts = sessionKey.split('-');
+    const dayId = parts[0];
+    const date = parts.slice(1).join('-');
+    const workout = workouts.find(w => w.id === dayId);
+    if (!workout) return;
+
+    Object.entries(sessionData).forEach(([exId, setsData]) => {
+      const exercise = workout.exercises.find(ex => ex.id === exId);
+      if (!exercise) return;
+
+      if (!porExercicio[exId]) {
+        porExercicio[exId] = {
+          name: exercise.name,
+          dayName: workout.fullDay,
+          unit: exercise.unit,
+          sessions: []
+        };
+      }
+
+      const sets = Object.values(setsData);
+      const doneSets = sets.filter(s => s.done);
+      if (doneSets.length === 0) return;
+
+      const weights = doneSets.map(s => parseFloat(s.weight) || 0).filter(n => n > 0);
+      const repsArr = doneSets.map(s => parseInt(s.reps) || 0).filter(n => n > 0);
+
+      porExercicio[exId].sessions.push({
+        date,
+        maxWeight: weights.length > 0 ? Math.max(...weights) : null,
+        minReps: repsArr.length > 0 ? Math.min(...repsArr) : null,
+        maxReps: repsArr.length > 0 ? Math.max(...repsArr) : null,
+        doneSets: doneSets.length,
+        totalSets: sets.length
+      });
+    });
+  });
+
+  // Agrupa por dia para exibir
+  const porDia = {};
+  workouts.forEach(w => { porDia[w.id] = { fullDay: w.fullDay, name: w.name, color: w.id, exercises: [] }; });
+
+  Object.entries(porExercicio).forEach(([exId, data]) => {
+    const dayId = workouts.find(w => w.exercises.some(ex => ex.id === exId))?.id;
+    if (!dayId || !porDia[dayId]) return;
+
+    if (data.sessions.length === 0) return;
+
+    // Resumo: última sessão + histórico de pesos
+    const sorted = [...data.sessions].sort((a, b) => b.date.localeCompare(a.date));
+    const ultima = sorted[0];
+    const allWeights = data.sessions.map(s => s.maxWeight).filter(n => n !== null);
+    const allMinReps = data.sessions.map(s => s.minReps).filter(n => n !== null);
+    const allMaxReps = data.sessions.map(s => s.maxReps).filter(n => n !== null);
+
+    const pesoMax = allWeights.length > 0 ? Math.max(...allWeights) : null;
+    const repMin = allMinReps.length > 0 ? Math.min(...allMinReps) : null;
+    const repMax = allMaxReps.length > 0 ? Math.max(...allMaxReps) : null;
+    const repRange = repMin !== null ? (repMin === repMax ? `${repMin}` : `${repMin}-${repMax}`) : null;
+
+    porDia[dayId].exercises.push({
+      name: data.name,
+      unit: data.unit,
+      sessoes: data.sessions.length,
+      ultimaData: ultima.date,
+      ultimoPeso: ultima.maxWeight,
+      ultimoReps: ultima.minReps !== null ? (ultima.minReps === ultima.maxReps ? `${ultima.minReps}` : `${ultima.minReps}-${ultima.maxReps}`) : null,
+      pesoMax,
+      repRange
+    });
+  });
+
+  // Renderiza por dia
+  workouts.forEach(w => {
+    const dia = porDia[w.id];
+    if (!dia || dia.exercises.length === 0) return;
+
+    linhas.push(`── ${dia.fullDay.toUpperCase()} · ${w.name} ──`);
+    dia.exercises.forEach(ex => {
+      linhas.push(`  ${ex.name}`);
+      if (ex.pesoMax !== null) {
+        linhas.push(`    Peso máx registrado : ${ex.pesoMax}${ex.unit}`);
+      }
+      if (ex.repRange) {
+        linhas.push(`    Rep range histórico  : ${ex.repRange} reps`);
+      }
+      if (ex.ultimoPeso !== null || ex.ultimoReps) {
+        const [y,m,d] = ex.ultimaData.split('-');
+        linhas.push(`    Última sessão (${d}/${m}/${y}): ${ex.ultimoPeso !== null ? ex.ultimoPeso + ex.unit : '—'} · ${ex.ultimoReps || '—'} reps`);
+      }
+      linhas.push(`    Sessões registradas  : ${ex.sessoes}`);
+    });
+    linhas.push('');
+  });
+
+  if (Object.values(porDia).every(d => d.exercises.length === 0)) {
+    linhas.push('Nenhuma sessão registrada ainda.');
+  }
+
+  linhas.push('=== FIM DO RELATÓRIO ===');
+  return linhas.join('\n');
+}
+
 // ── SVG MUSCLE ANIMS ─────────────────────────────────────────────────────────
 const svgs = {
   push: (col) => `<svg viewBox="0 0 80 80" width="100%" height="100%"><circle cx="40" cy="18" r="9" fill="${col}44" stroke="${col}" stroke-width="1.5"/><rect x="30" y="28" width="20" height="24" rx="6" fill="${col}33" stroke="${col}" stroke-width="1.5"/><ellipse cx="40" cy="36" rx="10" ry="8" fill="${col}55"/><g class="push-arm"><line x1="20" y1="35" x2="8" y2="50" stroke="${col}" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="52" r="4" fill="${col}44" stroke="${col}" stroke-width="1.5"/></g><text x="40" y="72" text-anchor="middle" fill="${col}" font-size="8" font-weight="700" font-family="sans-serif">PUSH</text></svg>`,
@@ -174,7 +287,6 @@ function ExerciseCard({exercise, sessionData, onUpdate, onUpdateBase, accentColo
   const allDone = doneSets===exercise.sets;
   const ytUrl = `https://www.youtube.com/results?search_query=${exercise.ytQuery}`;
 
-  // Build save-from-sets button
   const sessionSets = sets.map(i=>sessionData?.[exercise.id]?.[i]).filter(Boolean);
   const hasSaved = sessionSets.length>0;
   let maxW=0, repRange=exercise.reps;
@@ -304,6 +416,58 @@ function HistoryModal({log, workouts, onClose}){
   );
 }
 
+// ── EXPORT MODAL ──────────────────────────────────────────────────────────────
+function ExportModal({workouts, log, onClose}){
+  const [copied, setCopied] = useState(false);
+  const texto = gerarResumoParaClaude(workouts, log);
+
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // fallback para mobile
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  return e('div',{style:{position:'absolute',inset:0,background:'#060809',zIndex:50,display:'flex',flexDirection:'column'}},
+    e('div',{style:{padding:'14px 16px',borderBottom:'1px solid #1A1E24',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}},
+      e('span',{style:{color:'#E0EAF0',fontWeight:700,fontSize:16}},'📤 Exportar para Claude'),
+      e('button',{onClick:onClose,style:{background:'none',border:'none',color:'#6B7785',fontSize:20,cursor:'pointer'}},'✕')
+    ),
+    e('div',{style:{flex:1,overflowY:'auto',padding:16,display:'flex',flexDirection:'column',gap:12}},
+      e('div',{style:{background:'#0A0D10',border:'1px solid #1A1E24',borderRadius:10,padding:'10px 12px',color:'#4A5568',fontSize:12,lineHeight:1.6}},
+        'Cole este resumo no chat do Claude quando pedir atualização de treino, análise de progressão ou ajuste de cargas. Ele vai ter contexto completo do seu histórico real.'
+      ),
+      e('pre',{style:{background:'#0A0D10',border:'1px solid #1E2328',borderRadius:10,padding:'12px',color:'#7A8A96',fontSize:11,lineHeight:1.7,overflowX:'auto',whiteSpace:'pre-wrap',wordBreak:'break-word',flex:1,minHeight:200}},
+        texto
+      ),
+      e('button',{
+        onClick: copiar,
+        style:{
+          background: copied ? '#00E5CC' : 'linear-gradient(135deg,#00E5CC,#7C6FFF)',
+          border:'none',borderRadius:12,padding:14,
+          color: copied ? '#080A0D' : '#080A0D',
+          fontWeight:700,fontSize:14,cursor:'pointer',fontFamily:'inherit',
+          transition:'all 0.2s'
+        }
+      }, copied ? '✓ Copiado!' : '📋 Copiar tudo')
+    )
+  );
+}
+
 // ── AI MODAL ──────────────────────────────────────────────────────────────────
 function AIModal({workouts, onClose, onApply}){
   const [prompt, setPrompt] = useState('');
@@ -375,6 +539,7 @@ function App(){
   const [activeId, setActiveId] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showAI, setShowAI] = useState(false);
+  const [showExport, setShowExport] = useState(false);
   const [toast, setToast] = useState('');
 
   useEffect(()=>{
@@ -406,6 +571,7 @@ function App(){
         )
       ),
       e('div',{style:{display:'flex',gap:6}},
+        e('button',{onClick:()=>setShowExport(true),title:'Exportar para Claude',style:{width:34,height:34,background:'#0A0D10',border:'1px solid #1A1E24',borderRadius:9,cursor:'pointer',color:'#4A5568',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center'}},'📤'),
         e('button',{onClick:()=>setShowHistory(true),title:'Histórico',style:{width:34,height:34,background:'#0A0D10',border:'1px solid #1A1E24',borderRadius:9,cursor:'pointer',color:'#4A5568',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center'}},'📋'),
         e('button',{onClick:()=>setShowAI(true),title:'Gerar treino com IA',style:{width:34,height:34,background:'#00E5CC1A',border:'1px solid #00E5CC44',borderRadius:9,cursor:'pointer',color:'#00E5CC',fontSize:15,display:'flex',alignItems:'center',justifyContent:'center'}},'⚡')
       )
@@ -455,6 +621,7 @@ function App(){
     // MODALS
     showHistory && e(HistoryModal,{log,workouts,onClose:()=>setShowHistory(false)}),
     showAI && e(AIModal,{workouts,onClose:()=>setShowAI(false),onApply:applyAI}),
+    showExport && e(ExportModal,{workouts,log,onClose:()=>setShowExport(false)}),
 
     // TOAST
     toast && e('div',{style:{position:'absolute',bottom:24,left:'50%',transform:'translateX(-50%)',background:'#00E5CC',color:'#080A0D',padding:'10px 20px',borderRadius:20,fontWeight:700,fontSize:13,animation:'fadeSlideIn 0.2s ease',whiteSpace:'nowrap'}},toast)
