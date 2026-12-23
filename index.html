@@ -192,26 +192,32 @@ const FLOOR = [
 ];
 const ALL_EX = Object.fromEntries([...V2_DAYS.flatMap(d=>d.exercises),...FLOOR].map(ex=>[ex.id,ex]));
 const par = (pair,station,...list)=>list.map(([id,sets,extra])=>({...ALL_EX[id],sets,pair,station,...extra}));
+// cardio original (mesmos ids, o histórico continua), agora com 10 min
+const cardio = (id,w,note)=>({...INIT.flatMap(d=>d.exercises).find(ex=>ex.id===id),reps:'10min',defaultWeight:w,note});
 const V4_DAYS = [
   {id:'seg',day:'SEG',fullDay:'Segunda',name:'Full Body A · Quadríceps e Peito',color:'#00E5CC',exercises:[
     ...par('A','MESMOS HALTERES',['n_split',3],['f1',3]),
-    ...par('B','TORUS + CHÃO AO LADO',['n_supsent',4],['n_plank',3]),
-    ...par('C','MESMA POLIA E CORDA',['h1',3],['s4',3]),
+    ...par('B','TORUS + CHÃO AO LADO',['n_supsent',4],['n_plank',2]),
+    ...par('C','MESMA POLIA E CORDA',['h1',3],['s4',2]),
+    cardio('s5',9,'5 ciclos: 1 min forte (~9 km/h) e 1 min fraco (~5 km/h).'),
   ]},
   {id:'ter',day:'TER',fullDay:'Terça',name:'Full Body B · Posterior e Costas',color:'#7C6FFF',exercises:[
     ...par('A','MESMA POLIA BAIXA',['n_stiff',4],['n_flex',3]),
-    ...par('B','TORUS + CHÃO AO LADO',['t1',4],['n_legraise',3,{note:'No chão, ao lado do Torus. Lombar colada.'}]),
-    ...par('C','MESMOS HALTERES',['s2',3],['h3',3]),
+    ...par('B','TORUS + CHÃO AO LADO',['t1',4],['n_legraise',2,{note:'No chão, ao lado do Torus. Lombar colada.'}]),
+    ...par('C','MESMOS HALTERES',['s2',2],['h3',2]),
+    cardio('t5',14,'Ritmo constante, resistência que você já usa. Se perder a cadência, baixe 2 níveis.'),
   ]},
   {id:'qua',day:'QUA',fullDay:'Quarta',name:'Full Body C · Pernas e Peito',color:'#FF6B6B',exercises:[
     ...par('A','HALTERES, NO CHÃO',['n_revlunge',3],['n_goblet',3]),
     ...par('B','MESMO BANCO E HALTERES',['s1',3],['n_rowdb',3]),
-    ...par('C','MESMO APARELHO',['n_adut',3],['q1',3]),
+    ...par('C','MESMO APARELHO',['n_adut',2],['q1',2]),
+    cardio('q5',11,'2 min em cada nível: 7, 9, 11, 9, 7. Anote o nível mais alto.'),
   ]},
   {id:'qui',day:'QUI',fullDay:'Quinta',name:'Full Body D · Glúteo e Costas',color:'#FFB347',exercises:[
     ...par('A','BANCO + CHÃO AO LADO',['n_pelvuni',3],['f4',3,{note:'No chão, ao lado do banco. Corpo reto, cotovelos junto ao tronco.'}]),
-    ...par('B','TORUS + CHÃO AO LADO',['t2',4,{rest:60}],['n_bike',3]),
-    ...par('C','MESMOS HALTERES',['q4',3],['t4',3]),
+    ...par('B','TORUS + CHÃO AO LADO',['t2',4,{rest:60}],['n_bike',2]),
+    ...par('C','MESMOS HALTERES',['q4',3],['t4',2]),
+    cardio('h5',10,'5 ciclos: 45 s forte (~10 km/h) e 75 s fraco (~5,5 km/h).'),
   ]},
   NEW_DAYS[4],
 ];
@@ -225,7 +231,7 @@ const write = (k,v)=>localStorage.setItem(k,JSON.stringify(v));
 function initPrograms(){
   try{
     let progs = read(PK);
-    const rev={id:'p4',name:'Atual · corpo inteiro',days:V4_DAYS,rev:2};
+    const rev={id:'p4',name:'Atual · corpo inteiro',days:V4_DAYS,rev:3};
     const oldNames={p2:'Dez/2026 · 1ª versão',p3:'Dez/2026 · por região'};
     if(!progs){
       progs={activeId:'p1',list:[{id:'p1',name:'Treino anterior',days:read(WK)||INIT},rev]};
@@ -403,6 +409,16 @@ const FIG = {
       b:{h:[66,16],s:[63,27],p:[58,52],k:[46,68],f:[30,74],k2:[72,68],f2:[70,88],e:[72,38],w:[82,28],e2:[54,40],w2:[64,48]}},
 };
 
+// cardio: esteira, elíptico e bike
+const ESTEIRA = L(22,94,92,94,5)+L(90,92,98,46,3)+L(88,48,100,44,4);
+FIG.s5=FIG.h5=FIG.f5={...FIG.park1,gear:ESTEIRA};
+FIG.t5={dur:'1.6s',gear:L(20,95,100,95,4)+L(92,94,92,40,3)+`<circle cx="92" cy="80" r="11" fill="#f3f5f7" stroke="#8b95a1" stroke-width="3"/>`,
+  a:{h:[56,14],s:[55,25],p:[53,52],k:[64,66],f:[66,85],k2:[50,70],f2:[36,86],e:[64,36],w:[74,32],e2:[68,38],w2:[84,34]},
+  b:{h:[56,14],s:[55,25],p:[53,52],k:[50,70],f:[36,86],k2:[64,66],f2:[66,85],e:[68,38],w:[84,34],e2:[64,36],w2:[74,32]}};
+FIG.q5={dur:'1.2s',gear:L(24,95,96,95,4)+L(44,58,50,94,3)+L(36,57,52,57,5)+L(84,94,82,42,3)+L(74,42,84,42,3)+`<circle cx="66" cy="80" r="10" fill="#f3f5f7" stroke="#8b95a1" stroke-width="3"/>`,
+  a:{h:[54,14],s:[52,25],p:[45,52],k:[66,56],f:[66,72],k2:[60,70],f2:[66,90],e:[62,38],w:[76,42]},
+  b:{h:[54,14],s:[52,25],p:[45,52],k:[60,70],f:[66,90],k2:[66,56],f2:[66,72],e:[62,38],w:[76,42]}};
+
 // músculo alvo: [parte, início, fim]
 const MUS = {
   t1:[['torso',.08,.65]], f4:[['arm',.15,.95],['torso',.05,.4]], n_supsent:[['torso',.05,.45]], n_plank:[['torso',.35,.85]],
@@ -564,6 +580,7 @@ function WorkoutView({workout, log, onLogUpdate, onRest}){
   let pair=null;
   workout.exercises.forEach(ex=>{
     if(ex.pair && ex.pair!==pair) items.push(e('div',{key:'pair'+ex.pair,style:{color:workout.color,fontSize:10,fontWeight:700,letterSpacing:1.2,margin:'8px 4px 6px'}},`PAR ${ex.pair} · ${ex.station||'ALTERNE OS DOIS'}`));
+    if(ex.muscleAnim==='cardio' && ex.cardioType!=='parque') items.push(e('div',{key:'cardio'+ex.id,style:{color:workout.color,fontSize:10,fontWeight:700,letterSpacing:1.2,margin:'8px 4px 6px'}},'PARA FECHAR · CARDIO'));
     pair=ex.pair||null;
     items.push(e(ExerciseCard,{key:ex.id,exercise:ex,sessionData:sd,onUpdate:handleUpdate,accentColor:workout.color,log,sk,onRest}));
   });
