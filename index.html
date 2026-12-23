@@ -184,7 +184,7 @@ const V2_DAYS = [
 ];
 
 // Vídeos do YouTube, escolhidos pelo título na busca (por id de exercício)
-const VIDEOS = {t1:'jKBdn93ZvtA',n_supsent:'np22BPdFZj0',t2:'jZ2vW8cuMmI',n_latcabo:'Sw6S5Yn9I9M',s4:'YQ6MRBeyIAE',t4:'c__3LAiXYOk',n_stiff:'Bi-KNqg8B_8',n_pelvuni:'jYTWLQ7FAkk',n_flex:'jx3crPhl2Bo',q1:'50qHGus1TZk',n_crunch:'3-os0So6TlQ',s1:'G-i3jMIbDmo',h1:'YxQivR_kljk',h4:'3uIW1Wmc2_I',q2:'E3aha5zhlc0',s2:'FtT2dFnWXlI',h3:'nGhao7v9EtM',f2:'Npv_xl76XWM',q3:'3FGNTVg4rbg',n_adut:'goQVyEGMYMM',n_step:'OXvpztvY2Sc',f1:'aq98qV4E-WY',n_goblet:'DF9sXArkDUw',n_pallof:'o_CxFP4FJhA',s3:'ECbv51lHtq4'};
+const VIDEOS = {t1:'jKBdn93ZvtA',n_supsent:'np22BPdFZj0',t2:'jZ2vW8cuMmI',n_latcabo:'Sw6S5Yn9I9M',s4:'YQ6MRBeyIAE',t4:'c__3LAiXYOk',n_stiff:'Bi-KNqg8B_8',n_pelvuni:'jYTWLQ7FAkk',n_flex:'jx3crPhl2Bo',q1:'50qHGus1TZk',n_crunch:'3-os0So6TlQ',s1:'G-i3jMIbDmo',h1:'YxQivR_kljk',h4:'3uIW1Wmc2_I',q2:'E3aha5zhlc0',s2:'FtT2dFnWXlI',h3:'nGhao7v9EtM',f2:'Npv_xl76XWM',q3:'3FGNTVg4rbg',n_adut:'goQVyEGMYMM',n_step:'OXvpztvY2Sc',f1:'aq98qV4E-WY',n_goblet:'DF9sXArkDUw',n_pallof:'o_CxFP4FJhA',s3:'ECbv51lHtq4',f4:'RS9qlb7Fl1U',n_plank:'thZZtS9gapk',q4:'gURBTU9VSJg',n_legraise:'lsfYFbfE45o',n_sideplank:'BBjQgvzMZO8',n_rowdb:'dIaOwWQCmwE',n_bike:'fjIhgwe_htI'};
 
 // ── PROGRAMAS: migração e troca (nunca apaga o que já existe) ────────────────
 const read = k=>{const r=localStorage.getItem(k);return r?JSON.parse(r):null};
@@ -465,7 +465,7 @@ function Demo({exercise, color}){
   return e('div',{style:{marginBottom:10}},
     e('div',{style:{height:200,borderRadius:14,background:`radial-gradient(circle at 50% 30%,${color}1f,#080b10 75%)`,border:`1px solid ${color}33`,padding:8}},
       e(Figure,{id:exercise.id,type:exercise.muscleAnim,color})),
-    e('a',{href:url,target:'_blank',rel:'noopener',style:{color:'#56657a',fontSize:11,display:'block',textAlign:'right',marginTop:4}},'dúvida? ver vídeo'));
+    e('a',{href:url,target:'_blank',rel:'noopener',style:{color:'#9fb0c0',fontSize:12,display:'block',textAlign:'right',padding:'8px 2px 4px'}},id?'Ver vídeo no YouTube ↗':'Buscar vídeo no YouTube ↗'));
 }
 
 // ── EXERCISE CARD ─────────────────────────────────────────────────────────────
