@@ -185,11 +185,16 @@ const V2_DAYS = [
 
 // Corpo inteiro todo dia: faltar um dia não zera nenhuma região.
 // Pesado alternado: quadríceps/peito (seg, qua) e posterior/costas (ter, qui).
-const ALL_EX = Object.fromEntries(V2_DAYS.flatMap(d=>d.exercises).map(ex=>[ex.id,ex]));
+// Regra: nada pisa no banco (é o único da academia, compartilhado).
+const FLOOR = [
+  x('n_split','Afundo Parado com Halteres',3,'10-15 cada perna',10,'kg','legs',60,null,'Pés fixos no chão, passada larga. Desça em 3s até o joelho de trás quase tocar.'),
+  x('n_revlunge','Afundo Reverso com Halteres',3,'10-15 cada perna',10,'kg','legs',60,null,'Passo para trás, desça, e volte empurrando com a perna da frente.'),
+];
+const ALL_EX = Object.fromEntries([...V2_DAYS.flatMap(d=>d.exercises),...FLOOR].map(ex=>[ex.id,ex]));
 const par = (pair,station,...list)=>list.map(([id,sets,extra])=>({...ALL_EX[id],sets,pair,station,...extra}));
 const V4_DAYS = [
   {id:'seg',day:'SEG',fullDay:'Segunda',name:'Full Body A · Quadríceps e Peito',color:'#00E5CC',exercises:[
-    ...par('A','BANCO E MESMOS HALTERES',['q3',3],['f1',3]),
+    ...par('A','MESMOS HALTERES',['n_split',3],['f1',3]),
     ...par('B','TORUS + CHÃO AO LADO',['n_supsent',4],['n_plank',3]),
     ...par('C','MESMA POLIA E CORDA',['h1',3],['s4',3]),
   ]},
@@ -199,7 +204,7 @@ const V4_DAYS = [
     ...par('C','MESMOS HALTERES',['s2',3],['h3',3]),
   ]},
   {id:'qua',day:'QUA',fullDay:'Quarta',name:'Full Body C · Pernas e Peito',color:'#FF6B6B',exercises:[
-    ...par('A','BANCO E HALTERES',['n_step',3],['n_goblet',3]),
+    ...par('A','HALTERES, NO CHÃO',['n_revlunge',3],['n_goblet',3]),
     ...par('B','MESMO BANCO E HALTERES',['s1',3],['n_rowdb',3]),
     ...par('C','MESMO APARELHO',['n_adut',3],['q1',3]),
   ]},
@@ -212,7 +217,7 @@ const V4_DAYS = [
 ];
 
 // Vídeos do YouTube, escolhidos pelo título na busca (por id de exercício)
-const VIDEOS = {t1:'jKBdn93ZvtA',n_supsent:'np22BPdFZj0',t2:'jZ2vW8cuMmI',n_latcabo:'Sw6S5Yn9I9M',s4:'YQ6MRBeyIAE',t4:'c__3LAiXYOk',n_stiff:'Bi-KNqg8B_8',n_pelvuni:'jYTWLQ7FAkk',n_flex:'jx3crPhl2Bo',q1:'50qHGus1TZk',n_crunch:'3-os0So6TlQ',s1:'G-i3jMIbDmo',h1:'YxQivR_kljk',h4:'3uIW1Wmc2_I',q2:'E3aha5zhlc0',s2:'FtT2dFnWXlI',h3:'nGhao7v9EtM',f2:'Npv_xl76XWM',q3:'3FGNTVg4rbg',n_adut:'goQVyEGMYMM',n_step:'OXvpztvY2Sc',f1:'aq98qV4E-WY',n_goblet:'DF9sXArkDUw',n_pallof:'o_CxFP4FJhA',s3:'ECbv51lHtq4',f4:'RS9qlb7Fl1U',n_plank:'thZZtS9gapk',q4:'gURBTU9VSJg',n_legraise:'lsfYFbfE45o',n_sideplank:'BBjQgvzMZO8',n_rowdb:'dIaOwWQCmwE',n_bike:'fjIhgwe_htI'};
+const VIDEOS = {t1:'jKBdn93ZvtA',n_supsent:'np22BPdFZj0',t2:'jZ2vW8cuMmI',n_latcabo:'Sw6S5Yn9I9M',s4:'YQ6MRBeyIAE',t4:'c__3LAiXYOk',n_stiff:'Bi-KNqg8B_8',n_pelvuni:'jYTWLQ7FAkk',n_flex:'jx3crPhl2Bo',q1:'50qHGus1TZk',n_crunch:'3-os0So6TlQ',s1:'G-i3jMIbDmo',h1:'YxQivR_kljk',h4:'3uIW1Wmc2_I',q2:'E3aha5zhlc0',s2:'FtT2dFnWXlI',h3:'nGhao7v9EtM',f2:'Npv_xl76XWM',q3:'3FGNTVg4rbg',n_adut:'goQVyEGMYMM',n_step:'OXvpztvY2Sc',f1:'aq98qV4E-WY',n_goblet:'DF9sXArkDUw',n_pallof:'o_CxFP4FJhA',s3:'ECbv51lHtq4',f4:'RS9qlb7Fl1U',n_plank:'thZZtS9gapk',q4:'gURBTU9VSJg',n_legraise:'lsfYFbfE45o',n_sideplank:'BBjQgvzMZO8',n_rowdb:'dIaOwWQCmwE',n_bike:'fjIhgwe_htI',n_split:'fXr1U1Vpyxg',n_revlunge:'bYytQA-Syck'};
 
 // ── PROGRAMAS: migração e troca (nunca apaga o que já existe) ────────────────
 const read = k=>{const r=localStorage.getItem(k);return r?JSON.parse(r):null};
@@ -220,7 +225,7 @@ const write = (k,v)=>localStorage.setItem(k,JSON.stringify(v));
 function initPrograms(){
   try{
     let progs = read(PK);
-    const rev={id:'p4',name:'Atual · corpo inteiro',days:V4_DAYS};
+    const rev={id:'p4',name:'Atual · corpo inteiro',days:V4_DAYS,rev:2};
     const oldNames={p2:'Dez/2026 · 1ª versão',p3:'Dez/2026 · por região'};
     if(!progs){
       progs={activeId:'p1',list:[{id:'p1',name:'Treino anterior',days:read(WK)||INIT},rev]};
@@ -231,6 +236,12 @@ function initPrograms(){
       progs={...progs,list:[...progs.list.map(p=>oldNames[p.id]?{...p,name:oldNames[p.id]}:p),rev]};
       write(PK,progs);
       if(oldNames[progs.activeId]) return switchProgram(progs,rev.id);
+    }
+    const cur=progs.list.find(p=>p.id===rev.id);
+    if(cur.rev!==rev.rev){
+      if(progs.activeId===rev.id) write(WK,rev.days);
+      progs={...progs,list:progs.list.map(p=>p.id===rev.id?rev:p)};
+      write(PK,progs);
     }
     let days = read(WK);
     if(!days){days=progs.list.find(p=>p.id===progs.activeId).days;write(WK,days);}
@@ -256,7 +267,7 @@ const localDate = (d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).p
 const keyDate = k=>k.slice(k.indexOf('-')+1);
 const fmtDate = iso=>iso.split('-').reverse().join('/');
 function exerciseIndex(progs,days){
-  const idx={};
+  const idx={...ALL_EX};
   [...progs.list.map(p=>p.days),days].forEach(ds=>ds.forEach(d=>d.exercises.forEach(ex=>{idx[ex.id]=ex;})));
   return idx;
 }
@@ -377,6 +388,10 @@ const FIG = {
   n_step:{gear:L(62,68,96,68,6)+L(68,68,68,94)+L(90,68,90,94),db:2,
     a:{h:[52,18],s:[50,29],p:[47,56],k:[67,54],f:[70,66],k2:[44,74],f2:[42,92],e:[51,43],w:[52,56],e2:[48,43],w2:[46,56]},
     b:{h:[72,0],s:[71,11],p:[70,37],k:[71,52],f:[70,66],k2:[78,46],f2:[68,57],e:[72,25],w:[73,38],e2:[69,25],w2:[67,38]}},
+  n_split:{db:2,a:{h:[58,17],s:[57,28],p:[56,55],k:[70,72],f:[74,92],k2:[46,74],f2:[32,90],e:[58,42],w:[59,56],e2:[55,42],w2:[54,56]},
+    b:{h:[58,33],s:[57,44],p:[55,70],k:[75,71],f:[74,92],k2:[47,88],f2:[30,90],e:[58,58],w:[59,72],e2:[55,58],w2:[54,72]}},
+  n_revlunge:{db:2,a:{h:[74,17],s:[73,28],p:[72,55],k:[74,73],f:[74,92],k2:[71,73],f2:[70,92],e:[74,42],w:[75,56],e2:[71,42],w2:[70,56]},
+    b:{h:[62,33],s:[60,44],p:[56,70],k:[76,71],f:[74,92],k2:[48,88],f2:[31,90],e:[61,58],w:[62,72],e2:[58,58],w2:[57,72]}},
   n_goblet:{db:1,a:P(stand,{e:[66,43],w:[68,32],e2:[64,44],w2:[66,32]}),
     b:{h:[62,40],s:[59,50],p:[46,74],k:[70,74],f:[62,92],k2:[66,76],f2:[56,92],e:[66,64],w:[70,53],e2:[64,64],w2:[68,53]}},
   n_adut:{gear:L(48,26,48,64,4)+L(72,26,72,64,4)+L(46,66,74,66,5)+L(60,66,60,94),
@@ -394,7 +409,7 @@ const MUS = {
   t2:[['torso',.08,.6]], q4:[['arm',0,.5]], t4:[['arm',.25,.95]], n_stiff:[['thigh',.15,.9]], n_flex:[['thigh',.15,.9]],
   n_pelvuni:[['thigh',0,.35],['torso',.78,1]], n_legraise:[['torso',.4,.95]], q1:[['thigh',0,.45]], n_sideplank:[['torso',.3,.85]],
   s1:[['torso',.05,.45]], n_rowdb:[['torso',.08,.6]], h1:[['arm',0,.45],['torso',0,.3]], s4:[['arm',.15,.95]], s2:[['arm',0,.5]],
-  h3:[['arm',.25,.95],['fore',0,.6]], q3:[['thigh',.15,.92]], f1:[['shin',.05,.65]], n_step:[['thigh',.15,.92]], n_goblet:[['thigh',.15,.92]],
+  h3:[['arm',.25,.95],['fore',0,.6]], q3:[['thigh',.15,.92]], f1:[['shin',.05,.65]], n_step:[['thigh',.15,.92]], n_split:[['thigh',.15,.92]], n_revlunge:[['thigh',.15,.92]], n_goblet:[['thigh',.15,.92]],
   n_adut:[['thigh',.15,.75]], n_bike:[['torso',.4,.95]], park1:[],
 };
 function figureSvg(id,color,still){
